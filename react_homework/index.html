@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <meta name="description" content="Ứng dụng React quản lý người dùng với các chức năng tìm kiếm và CRUD." />
+    <title>Quản lý người dùng | React CRUD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script>
+      function showBootError(message) {
+        const notice = document.querySelector(".boot-message");
+        if (notice) notice.textContent = message;
+      }
+      window.addEventListener("error", (event) => {
+        if (event.message) showBootError(`Ứng dụng gặp lỗi JavaScript: ${event.message}`);
+      });
+      window.addEventListener("load", () => {
+        window.setTimeout(() => {
+          if (document.querySelector(".boot-message")) {
+            showBootError("React chưa khởi chạy. Nhấn F12, mở Console và gửi mình dòng lỗi màu đỏ.");
+          }
+        }, 2500);
+      });
+    </script>
+    <!-- React runtime and Babel compile the JSX below in the browser. -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js" onerror="showBootError('Không tải được React từ unpkg.com.')"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" onerror="showBootError('Không tải được ReactDOM từ unpkg.com.')"></script>
+    <!-- Pin Babel 7: this app uses React 18's classic UMD runtime. -->
+    <script src="https://unpkg.com/@babel/standalone@7/babel.min.js" onerror="showBootError('Không tải được Babel từ unpkg.com.')"></script>
+  </head>
+  <body>
+    <!-- React mounts the App component into this element. -->
+    <div id="root"><p class="boot-message">Đang tải ứng dụng… Hãy kiểm tra kết nối Internet nếu màn hình chưa hiện.</p></div>
+    <noscript>Ứng dụng cần bật JavaScript để hoạt động.</noscript>
+    <!-- Component tree and CRUD logic are inline so index.html also works when opened directly. -->
+    <script type="text/babel" data-presets="env,react">
+const { useEffect, useState } = React;
+
+function SearchForm({ keyword, onChangeValue }) {
+  return (
+    <label className="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.2 4.2" /></svg>
+      <input
+        type="search"
+        value={keyword}
+        placeholder="Tìm theo tên hoặc username..."
+        aria-label="Tìm kiếm người dùng"
+        onChange={(event) => onChangeValue(event.target.value)}
+      />
+      <kbd>⌘ K</kbd>
+    </label>
+  );
+}
+
+const emptyUser = () => ({
+  name: "", username: "", email: "",
+  address: { street: "", suite: "", city: "" },
+  phone: "", website: ""
+});
+
+function AddUser({ onAdd }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [user, setUser] = useState(emptyUser);
+  const [error, setError] = useState("");
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+    if (["street", "suite", "city"].includes(name)) {
+      setUser((current) => ({
+        ...current,
+        address: { ...current.address, [name]: value }
+      }));
+    } else {
+      setUser((current) => ({ ...current, [name]: value }));
+    }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (!user.name.trim() || !user.username.trim()) {
+      setError("Vui lòng nhập Tên và Username.");
+      return;
+    }
+    onAdd({ ...user, name: user.name.trim(), username: user.username.trim() });
+    setUser(emptyUser());
+    setError("");
+    setIsOpen(false);
+  }
+
+  return (
+    <>
+      <button className="button button-primary" onClick={() => setIsOpen(true)}>
+        <span className="plus-icon">+</span> Thêm người dùng
+      </button>
+      {isOpen && (
+        <div className="modal-overlay" onMouseDown={(event) => event.target === event.currentTarget && setIsOpen(false)}>
+          <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="add-title">
+            <div className="modal-heading">
+              <div><span className="eyebrow">DANH BẠ</span><h2 id="add-title">Thêm người dùng</h2></div>
+              <button className="icon-button" aria-label="Đóng" onClick={() => setIsOpen(false)}>×</button>
+            </div>
+            <UserFields user={user} onChange={handleChange} />
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <div className="modal-actions">
+              <button className="button button-quiet" onClick={() => setIsOpen(false)}>Hủy</button>
+              <button className="button button-primary" onClick={handleSubmit}>Thêm vào danh sách</button>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+
+function UserFields({ user, onChange }) {
+  return (
+    <div className="form-grid">
+      <label className="field field-wide">Họ và tên <span>*</span><input name="name" value={user.name} onChange={onChange} placeholder="Nguyễn Minh Anh" autoFocus /></label>
+      <label className="field">Username <span>*</span><input name="username" value={user.username} onChange={onChange} placeholder="minhanh" /></label>
+      <label className="field">Email<input name="email" type="email" value={user.email} onChange={onChange} placeholder="ten@email.com" /></label>
+      <label className="field">Số điện thoại<input name="phone" value={user.phone} onChange={onChange} placeholder="090 123 4567" /></label>
+      <label className="field">Website<input name="website" value={user.website} onChange={onChange} placeholder="example.com" /></label>
+      <label className="field">Đường phố<input name="street" value={user.address.street} onChange={onChange} placeholder="Tên đường" /></label>
+      <label className="field">Căn hộ / suite<input name="suite" value={user.address.suite} onChange={onChange} placeholder="Căn hộ" /></label>
+      <label className="field field-wide">Thành phố<input name="city" value={user.address.city} onChange={onChange} placeholder="Hà Nội" /></label>
+    </div>
+  );
+}
+
+function ResultTable({ keyword, user, onAdded, onReady }) {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [editing, setEditing] = useState(null);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("https://jsonplaceholder.typicode.com/users")
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((data) => {
+        if (active) setUsers(data);
+      })
+      .catch(() => {
+        if (active) setLoadError("Không tải được dữ liệu mẫu. Bạn vẫn có thể thêm người dùng mới.");
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+          onReady();
+        }
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    setUsers((current) => {
+      const nextId = current.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
+      return [...current, { ...user, address: { ...user.address }, id: nextId }];
+    });
+    setNotice(`${user.name} đã được thêm vào danh sách.`);
+    onAdded();
+  }, [user]);
+
+  function saveUser(event) {
+    event.preventDefault();
+    if (!editing.name.trim() || !editing.username.trim()) return;
+    setUsers((current) => current.map((item) => item.id === editing.id ? editing : item));
+    setNotice(`Đã cập nhật ${editing.name}.`);
+    setEditing(null);
+  }
+
+  function updateEditing(event) {
+    const { name, value } = event.target;
+    if (["street", "suite", "city"].includes(name)) {
+      setEditing((current) => ({ ...current, address: { ...current.address, [name]: value } }));
+    } else {
+      setEditing((current) => ({ ...current, [name]: value }));
+    }
+  }
+
+  function removeUser(id) {
+    const removed = users.find((item) => item.id === id);
+    setUsers((current) => current.filter((item) => item.id !== id));
+    setNotice(`${removed?.name || "Người dùng"} đã được xóa.`);
+  }
+
+  const normalizedKeyword = keyword.trim().toLocaleLowerCase("vi");
+  const filteredUsers = users.filter((item) =>
+    (item.name || "").toLocaleLowerCase("vi").includes(normalizedKeyword) ||
+    (item.username || "").toLocaleLowerCase("vi").includes(normalizedKeyword)
+  );
+
+  return (
+    <>
+      {loadError && <div className="notice notice-warning" role="status"><span className="notice-dot" />{loadError}</div>}
+      {notice && <div className="sr-only" aria-live="polite">{notice}</div>}
+      <section className="table-card">
+        <div className="table-topline">
+          <div><span className="eyebrow">DANH BẠ CỦA BẠN</span><h2>Danh sách người dùng</h2></div>
+          <span className="count-pill"><span />{loading ? "Đang tải" : `${filteredUsers.length} người dùng`}</span>
+        </div>
+        <div className="table-scroll">
+          <table>
+            <thead><tr><th className="col-id">ID</th><th>NGƯỜI DÙNG</th><th>EMAIL</th><th>ĐỊA CHỈ</th><th>ĐIỆN THOẠI</th><th className="col-action">THAO TÁC</th></tr></thead>
+            <tbody>
+              {loading && <tr><td colSpan="6"><div className="empty-state"><span className="spinner" />Đang tải danh sách...</div></td></tr>}
+              {!loading && filteredUsers.map((item) => (
+                <tr key={item.id}>
+                  <td className="id-cell">{String(item.id).padStart(2, "0")}</td>
+                  <td><div className="person-cell"><span className="avatar" style={{ "--avatar-hue": (Number(item.id) * 47) % 360 }}>{initials(item.name)}</span><span><strong>{item.name}</strong><small>@{item.username}</small></span></div></td>
+                  <td><a className="email-link" href={`mailto:${item.email}`}>{item.email || "—"}</a></td>
+                  <td className="address-cell">{[item.address?.street, item.address?.suite, item.address?.city].filter(Boolean).join(", ") || "—"}</td>
+                  <td className="phone-cell">{item.phone || "—"}</td>
+                  <td><div className="row-actions"><button className="row-button edit-button" aria-label={`Sửa ${item.name}`} onClick={() => setEditing({ ...item, address: { ...(item.address || {}) } })}>Sửa</button><button className="row-button delete-button" aria-label={`Xóa ${item.name}`} onClick={() => removeUser(item.id)}>Xóa</button></div></td>
+                </tr>
+              ))}
+              {!loading && filteredUsers.length === 0 && <tr><td colSpan="6"><div className="empty-state"><span className="empty-search">⌕</span><strong>Không tìm thấy người dùng</strong><span>Thử một từ khóa khác hoặc thêm người dùng mới.</span></div></td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="table-footer"><span>Hiển thị <strong>{loading ? 0 : filteredUsers.length}</strong> / {loading ? "…" : users.length} người dùng</span><span className="footer-live"><i /> Cập nhật trực tiếp</span></div>
+      </section>
+      {editing && (
+        <div className="modal-overlay" onMouseDown={(event) => event.target === event.currentTarget && setEditing(null)}>
+          <form className="modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-title" onSubmit={saveUser}>
+            <div className="modal-heading"><div><span className="eyebrow">CẬP NHẬT THÔNG TIN</span><h2 id="edit-title">Chỉnh sửa người dùng</h2></div><button type="button" className="icon-button" aria-label="Đóng" onClick={() => setEditing(null)}>×</button></div>
+            <UserFields user={editing} onChange={updateEditing} />
+            <div className="modal-actions"><button type="button" className="button button-quiet" onClick={() => setEditing(null)}>Hủy</button><button type="submit" className="button button-primary">Lưu thay đổi</button></div>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}
+
+function initials(name = "") {
+  return name.trim().split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]).join("").toUpperCase() || "?";
+}
+
+function App() {
+  const [kw, setKeyword] = useState("");
+  const [newUser, setNewUser] = useState(null);
+  const [ready, setReady] = useState(false);
+
+  return (
+    <main className="app-shell">
+      <header className="topbar"><a className="brand" href="#" aria-label="PeopleDesk trang chủ"><span className="brand-mark"><i /><i /><i /></span><span>people<span className="brand-light">desk</span></span></a><div className="topbar-right"><span className="topbar-label">WORKSPACE</span><span className="workspace-chip"><span className="workspace-dot" /> Cá nhân</span><span className="profile-avatar">A</span></div></header>
+      <section className="page-content">
+        <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>Người dùng</strong></div>
+        <div className="page-heading"><div><div className="eyebrow heading-eyebrow"><span className="heading-line" /> QUẢN LÝ DANH BẠ</div><h1>Quản lý người dùng</h1><p>Quản lý thông tin liên hệ của bạn ở một nơi.</p></div><AddUser onAdd={setNewUser} /></div>
+        <div className="toolbar"><SearchForm keyword={kw} onChangeValue={setKeyword} /><span className="toolbar-hint">Tìm kiếm nhanh trong danh bạ</span></div>
+        <ResultTable keyword={kw} user={newUser} onAdded={() => setNewUser(null)} onReady={() => setReady(true)} />
+        <footer className="page-footer"><span>© 2026 PeopleDesk</span><span>Được xây dựng với React <span className="react-mark">✳</span></span><span className="load-state">{ready ? "Dữ liệu đã sẵn sàng" : "Đang kết nối dữ liệu"}</span></footer>
+      </section>
+    </main>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+
+    </script>
+  </body>
+</html>
