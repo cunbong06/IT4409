@@ -60,7 +60,10 @@ const PORT = Number(process.env.PORT || 3001);
 
 async function start() {
   if (!process.env.JWT_SECRET) throw new Error("Thiếu biến môi trường JWT_SECRET");
-  await mongoose.connect(process.env.MONGODB_URI);
+  if (!process.env.MONGODB_URI) throw new Error("Thiếu biến môi trường MONGODB_URI");
+  console.log("Connecting to MongoDB...");
+  // Báo lỗi sau 10 giây nếu không tới được cluster (sai IP Access List, sai mật khẩu…)
+  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
   console.log("Connected to MongoDB");
   app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
 }
